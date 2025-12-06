@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora API</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; margin-top: 50px; }
+        .calculadora { background-color: #333; padding: 20px; border-radius: 10px; width: 300px; }
+        #display { width: 100%; height: 50px; font-size: 24px; text-align: right; margin-bottom: 15px; box-sizing: border-box; }
+        .botoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        button { padding: 15px; font-size: 18px; cursor: pointer; border: none; border-radius: 5px; }
+        .num { background-color: #e0e0e0; }
+        .op { background-color: #fca311; color: white; }
+        .mem { background-color: #555; color: white; font-size: 14px; }
+        .igual { background-color: #2ec4b6; grid-column: span 2; width: 100%; }
+        .clear { background-color: #d62828; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="calculadora">
+    <input type="text" id="display" readonly value="0">
+    <div class="botoes">
+        <button class="mem" onclick="operacaoMemoria('mc')">MC</button>
+        <button class="mem" onclick="operacaoMemoria('mr')">MR</button>
+        <button class="mem" onclick="operacaoMemoria('mminus')">M-</button>
+        <button class="mem" onclick="operacaoMemoria('mplus')">M+</button>
+
+        <button class="clear" onclick="limpar()">AC</button>
+        <button class="op" onclick="calcularRaiz()">√</button>
+        <button class="op" onclick="setOperador('/')">/</button>
+        <button class="op" onclick="setOperador('*')">x</button>
+
+        <button class="num" onclick="addNumero('7')">7</button>
+        <button class="num" onclick="addNumero('8')">8</button>
+        <button class="num" onclick="addNumero('9')">9</button>
+        <button class="op" onclick="setOperador('-')">-</button>
+
+        <button class="num" onclick="addNumero('4')">4</button>
+        <button class="num" onclick="addNumero('5')">5</button>
+        <button class="num" onclick="addNumero('6')">6</button>
+        <button class="op" onclick="setOperador('+')">+</button>
+
+        <button class="num" onclick="addNumero('1')">1</button>
+        <button class="num" onclick="addNumero('2')">2</button>
+        <button class="num" onclick="addNumero('3')">3</button>
+        <button class="igual" onclick="calcularIgual()">=</button>
+        
+        <button class="num" onclick="addNumero('0')">0</button>
+        <button class="num" onclick="addNumero('.')">.</button>
+    </div>
+</div>
+
+<script>
+    let valorAtual = '';
+    let valorAnterior = '';
+    let operador = '';
+
+    const display = document.getElementById('display');
+
+    function atualizarDisplay(val) {
+        display.value = val;
+    }
+
+    
+    function addNumero(num) {
+        if (valorAtual === '' && num === '.') valorAtual = '0';
+        valorAtual += num;
+        atualizarDisplay(valorAtual);
+    }
+
+    function limpar() {
+        valorAtual = '';
+        valorAnterior = '';
+        operador = '';
+        atualizarDisplay('0');
+    }
+
+    
+    function setOperador(op) {
+        if (valorAtual === '') return;
+        valorAnterior = valorAtual;
+        valorAtual = '';
+        operador = op;
+    }
+
+    
+    async function calcularIgual() {
+        if (valorAnterior === '' || valorAtual === '') return;
+
+        let url = '';
+        if (operador === '+') url = `soma.php?x=${valorAnterior}&y=${valorAtual}`;
+        if (operador === '-') url = `subtrai.php?x=${valorAnterior}&y=${valorAtual}`;
+        if (operador === '*') url = `multiplica.php?x=${valorAnterior}&y=${valorAtual}`;
+        if (operador === '/') url = `divide.php?x=${valorAnterior}&y=${valorAtual}`;
+
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        valorAtual = data.resultado;
+        atualizarDisplay(valorAtual);
+        valorAnterior = '';
+        operador = '';
+    }
+
+    
+    async function calcularRaiz() {
+        if (valorAtual === '') return;
+        const response = await fetch(`raiz.php?valor=${valorAtual}`);
+        const data = await response.json();
+        valorAtual = data.resultado;
+        atualizarDisplay(valorAtual);
+    }
+
+    async function operacaoMemoria(acao) {
+        let url = '';
+        
+        
+        if (acao === 'mplus') url = `mplus.php?valor=${display.value}`;
+        else if (acao === 'mminus') url = `mminus.php?valor=${display.value}`;
+        else if (acao === 'mc') url = `mc.php`;
+        else if (acao === 'mr') {
+            url = `mr.php`;
+            const response = await fetch(url);
+            const data = await response.json();
+           
+            valorAtual = data.memoria;
+            atualizarDisplay(valorAtual);
+            return;
+        }
+
+        
+        await fetch(url);
+        
+        
+        let original = display.value;
+        display.value = "Salvo!";
+        setTimeout(() => display.value = original, 500);
+    }
+</script>
+
+</body>
+</html>
